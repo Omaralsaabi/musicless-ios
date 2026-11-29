@@ -1,0 +1,19 @@
+.DS_Store
+.vscode/
+__pycache__/
+
+# Generated project, build output
+/*.xcodeproj
+/build/
+DerivedData/
+.build/
+.swiftpm/
+
+# Your signing details: never commit
+/Config/Local.xcconfig
+
+# Downloaded or rebuilt by the scripts
+/.models/
+/.fixtures/
+/.vendor/
+/Packages/MusiclessCore/Vendor/

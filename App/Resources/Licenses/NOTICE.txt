@@ -1,0 +1,28 @@
+Musicless for iPhone: third-party code and models
+
+Voice models
+The downloaded vocals.onnx and accompaniment.onnx are the Deezer Spleeter
+2-stem ONNX exports from k2-fsa/sherpa-onnx. The frame dimension was made
+symbolic and the weights are stored as fp16 with Cast-to-fp32 nodes; arithmetic
+and input/output remain fp32. The models are MIT licensed (LICENSE-Spleeter).
+Model weights are not inside the app.
+Decompressed vocals SHA-256: f6fce89a06c9a98846e1b38e45dcd79ade2c256c3ce11119b33474da726be552
+Decompressed accompaniment SHA-256: 5e3f3048bf2936658a9ab3a9742b2e24765a06cc6c6c7de638aa93ea86330a45
+Source archive SHA-256: e26401d9c1801f43c0229731d78d32c2e80085e3aceedeb25f29d2de5fa68ca2
+Source archive: https://github.com/k2-fsa/sherpa-onnx/releases/download/source-separation-models/sherpa-onnx-spleeter-2stems.tar.bz2
+
+Music removal
+The v/(v+2a) mask and the DSP derive from ieasybooks/musicless commit
+957acc1bd251a80f8d31639d8da6fd512cc4d2ab (MIT, LICENSE-Musicless).
+ONNX Runtime is distributed by Microsoft under the MIT license
+(LICENSE-ONNXRuntime, ThirdPartyNotices-ONNXRuntime).
+
+YouTube engine
+Parts of the YouTube engine and player, its polyfill.js and its recorded walk
+test data derive from MIT-licensed code (LICENSE-YouTubeEngine).
+The challenge solver (yt.solver.core.js) is generated from yt-dlp/ejs
+(Unlicense). It uses meriyah (ISC, LICENSE-meriyah) and astring (MIT,
+LICENSE-astring).
+
+This app is not affiliated with YouTube, Google, Deezer, Microsoft, or the
+ieasybooks/musicless project.
