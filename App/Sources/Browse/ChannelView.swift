@@ -1,7 +1,7 @@
 import SwiftUI
 import YouTubeEngine
 
-/// A channel: the header, and its sections as chips (Videos, Live,
+/// A channel: the header, and its sections as tabs (Videos, Live,
 /// Playlists, …), the selected one as full-width cards with paging. Videos is selected first.
 /// Sections the Shorts filter empties, and the untitled tab row, aren't shown.
 @MainActor @Observable
@@ -73,16 +73,19 @@ struct ChannelView: View {
         List {
             header
                 .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
             if model.sections.count > 1 {
-                chips
+                tabs
                     .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
             }
             FeedRowsSection(items: model.items, loadingMore: model.selected.map { model.loading.contains($0) } ?? false,
                             path: $path) { Task { await model.loadMore() } }
         }
         .listStyle(.plain)
+        .paperPage()
         .navigationTitle(model.page?.title ?? title)
         .navigationBarTitleDisplayMode(.inline)
         .task { await model.load() }
@@ -91,7 +94,7 @@ struct ChannelView: View {
                 ContentUnavailableView {
                     Label("Couldn't load the channel", systemImage: "wifi.exclamationmark")
                 } actions: {
-                    Button("Try again") { Task { await model.load() } }
+                    Button("Try again") { Task { await model.load() } }.buttonStyle(.pill)
                 }
             } else if model.page == nil {
                 ProgressView()
@@ -104,9 +107,9 @@ struct ChannelView: View {
             HStack(spacing: 14) {
                 Thumbnail(url: page.avatar, round: true).frame(width: 72, height: 72)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(page.title).font(.title3.weight(.bold)).lineLimit(2)
+                    Text(page.title).font(.title2.weight(.semibold)).foregroundStyle(.ink).lineLimit(2)
                     let line = [page.handle, page.subscribers].compactMap { $0 }.joined(separator: " · ")
-                    if !line.isEmpty { Text(line).font(.footnote).foregroundStyle(.secondary).lineLimit(2) }
+                    if !line.isEmpty { Text(line).font(.footnote).foregroundStyle(.muted).lineLimit(2) }
                 }
                 Spacer(minLength: 0)
             }
@@ -114,18 +117,21 @@ struct ChannelView: View {
         }
     }
 
-    private var chips: some View {
+    /// The site's tabs: ink and an underline for the one that shows, on a hairline.
+    private var tabs: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: 22) {
                 ForEach(model.sections) { section in
                     let selected = model.selected == section.id
                     Button { model.selected = section.id } label: {
                         Text(section.title)
-                            .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 7)
-                            .foregroundStyle(selected ? Color.black : Color.primary)
-                            .background(selected ? Color.white : Color(white: 0.18), in: Capsule())
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(selected ? Color.ink : Color.muted)
+                            .frame(minHeight: 44)
+                            .overlay(alignment: .bottom) {
+                                if selected { Rectangle().fill(Color.ink).frame(height: 2) }
+                            }
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(selected ? [.isSelected] : [])
@@ -133,6 +139,7 @@ struct ChannelView: View {
             }
             .padding(.horizontal, 16)
         }
+        .background(alignment: .bottom) { Rectangle().fill(Color.line).frame(height: 1).padding(.horizontal, 16) }
     }
 }
 
@@ -199,10 +206,11 @@ struct PlaylistView: View {
         List {
             if let page = model.page {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(page.title).font(.title3.weight(.bold))
-                    if let owner = page.owner { Text(owner).font(.footnote).foregroundStyle(.secondary) }
+                    Text(page.title).font(.title2.weight(.semibold)).foregroundStyle(.ink)
+                    if let owner = page.owner { Text(owner).font(.footnote).foregroundStyle(.muted) }
                 }
                 .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 .accessibilityElement(children: .combine)
             }
@@ -211,6 +219,7 @@ struct PlaylistView: View {
             FeedRowsSection(items: items, loadingMore: model.loadingMore, path: $path) { Task { await model.loadMore() } }
         }
         .listStyle(.plain)
+        .paperPage()
         .navigationTitle(model.page?.title ?? title)
         .navigationBarTitleDisplayMode(.inline)
         .task { await model.load() }
@@ -219,7 +228,7 @@ struct PlaylistView: View {
                 ContentUnavailableView {
                     Label("Couldn't load the playlist", systemImage: "wifi.exclamationmark")
                 } actions: {
-                    Button("Try again") { Task { await model.load() } }
+                    Button("Try again") { Task { await model.load() } }.buttonStyle(.pill)
                 }
             } else if model.page == nil {
                 ProgressView()
@@ -242,11 +251,12 @@ struct FeedRowsSection: View {
             }
             .buttonStyle(.plain)
             .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 12, trailing: 16))
             .onAppear { if item.id == items.last?.id { loadMore() } }
         }
         if loadingMore {
-            ProgressView().frame(maxWidth: .infinity).listRowSeparator(.hidden)
+            ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear).listRowSeparator(.hidden)
         }
     }
 }

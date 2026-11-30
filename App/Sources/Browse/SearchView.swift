@@ -26,6 +26,8 @@ struct SearchView: View {
     var body: some View {
         NavigationStack(path: $path) {
             content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .paperPage()
                 .navigationTitle("Search")
                 .navigationBarTitleDisplayMode(.inline)
                 .searchable(text: $model.text, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Search YouTube"))
@@ -50,7 +52,7 @@ struct SearchView: View {
             } description: {
                 Text(message)
             } actions: {
-                Button("Try again") { Task { await model.retry() } }
+                Button("Try again") { Task { await model.retry() } }.buttonStyle(.pill)
             }
         case .loaded:
             if model.items.isEmpty, !model.loadingMore {
@@ -70,6 +72,7 @@ struct SearchView: View {
                 }
                 .buttonStyle(.plain)
                 .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 12, trailing: 16))
                 .onAppear {
                     if item.id == model.items.last?.id { Task { await model.loadMore() } }
@@ -78,6 +81,7 @@ struct SearchView: View {
             if model.loadingMore {
                 ProgressView()
                     .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
         }
@@ -98,7 +102,7 @@ struct SearchView: View {
                 } label: {
                     Label(query, systemImage: "clock.arrow.circlepath")
                 }
-                .foregroundStyle(.primary)
+                .foregroundStyle(.ink)
             }
         }
     }
@@ -124,24 +128,28 @@ struct RecentSearches: View {
                     ForEach(history.entries, id: \.self) { query in
                         Button { search(query) } label: {
                             Label {
-                                Text(query).foregroundStyle(Color.primary)
+                                Text(query).foregroundStyle(.ink)
                             } icon: {
-                                Image(systemName: "clock.arrow.circlepath").foregroundStyle(Color.secondary)
+                                Image(systemName: "clock.arrow.circlepath").foregroundStyle(.muted)
                             }
                         }
                         .swipeActions {
                             Button(role: .destructive) { history.remove(query) } label: { Label("Remove", systemImage: "trash") }
                         }
                     }
+                    .listRowBackground(Color.clear)
+                    .listRowSeparatorTint(.line)
                 } header: {
-                    Text("Recent searches")
-                } footer: {
-                    Button("Clear search history", role: .destructive) { history.clear() }
-                        .font(.footnote)
-                        .padding(.top, 8)
+                    Text("Recent searches").font(.headline).foregroundStyle(.ink)
                 }
+                Button("Clear search history", role: .destructive) { history.clear() }
+                    .buttonStyle(.borderless)  // only the text clears, not the whole row
+                    .font(.footnote)
+                    .foregroundStyle(.muted)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
             }
-            .listStyle(.insetGrouped)
+            .listStyle(.plain)
         }
     }
 }

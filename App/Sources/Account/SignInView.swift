@@ -20,19 +20,20 @@ struct SignInView: View {
                 case .code(let code):
                     instructions(code)
                 case .signedIn:
-                    Label("Signed in", systemImage: "checkmark.circle.fill").font(.title3).foregroundStyle(.green)
+                    Label("Signed in", systemImage: "checkmark.circle.fill").font(.title3).foregroundStyle(.ink)
                 case .failed(let message):
                     ContentUnavailableView {
                         Label("Sign-in stopped", systemImage: "exclamationmark.triangle")
                     } description: {
                         Text(message)
                     } actions: {
-                        Button("Try again") { account.signIn() }.buttonStyle(.borderedProminent)
+                        Button("Try again") { account.signIn() }.buttonStyle(.pill)
                     }
                 }
             }
             .padding(24)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .paperPage()
             .navigationTitle("Sign in")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -61,23 +62,29 @@ struct SignInView: View {
         VStack(spacing: 20) {
             Text("Enter this code on the activation page, signed in to your Google account:")
                 .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.muted)
             Text(code.userCode)
                 .font(.system(.largeTitle, design: .monospaced).weight(.bold))
+                .foregroundStyle(.ink)
                 .textSelection(.enabled)
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
+                .padding(.vertical, 18)
+                .frame(maxWidth: .infinity)
+                .background(Color.soft, in: RoundedRectangle(cornerRadius: Brand.cornerRadius, style: .continuous))
                 .environment(\.layoutDirection, .leftToRight)
                 .accessibilityLabel(code.userCode.map(String.init).joined(separator: " "))
             Button(copied ? "Copied" : "Copy code", systemImage: copied ? "checkmark" : "doc.on.doc") {
                 UIPasteboard.general.string = code.userCode
                 copied = true
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.pillOutlined)
             // YTSignInPresenter: the code-prefilled page first, yt.be/activate as the manual way.
             Button("Continue with Google", systemImage: "safari") {
                 UIPasteboard.general.string = code.userCode
                 safari = URL(string: "https://youtube.com/qr/activate/" + code.userCode.replacingOccurrences(of: " ", with: "-"))
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.pill)
             Button("Or open yt.be/activate and type the code") {
                 UIPasteboard.general.string = code.userCode
                 safari = URL(string: "https://yt.be/activate")
@@ -85,11 +92,11 @@ struct SignInView: View {
             .font(.footnote)
             HStack(spacing: 8) {
                 ProgressView()
-                Text("Waiting for you to approve it…").font(.footnote).foregroundStyle(.secondary)
+                Text("Waiting for you to approve it…").font(.footnote).foregroundStyle(.muted)
             }
             Text("Your account stays on this iPhone. It's used for your subscriptions and watch history, and for videos that need it.")
                 .font(.caption)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.muted)
                 .multilineTextAlignment(.center)
         }
     }
@@ -130,7 +137,7 @@ struct AccountRow: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(account.info?.name ?? String(localized: "Signed in")).font(.headline)
                         if let line = account.info?.byline ?? account.info?.handle {
-                            Text(line).font(.footnote).foregroundStyle(.secondary)
+                            Text(line).font(.footnote).foregroundStyle(.muted)
                         }
                     }
                     Spacer()

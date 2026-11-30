@@ -72,11 +72,13 @@ struct WatchView: View {
             List {
                 details
                     .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 4, trailing: 16))
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 4, trailing: 16))
                 if settings.showUpNext { upNext }
             }
             .listStyle(.plain)
         }
+        .paperPage()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(player.fullScreen ? .hidden : .visible, for: .navigationBar)
         .task {
@@ -115,18 +117,20 @@ struct WatchView: View {
     }
 
     @ViewBuilder private var details: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             Text(model.next?.title ?? player.titleIfResolved(model.videoID) ?? " ")
                 .font(.title3.weight(.semibold))
+                .foregroundStyle(.ink)
                 .lineLimit(descriptionExpanded ? nil : 3)
                 .redacted(reason: model.next == nil && player.titleIfResolved(model.videoID) == nil ? .placeholder : [])
             if let next = model.next {
                 let line = [next.shortViews ?? next.views, next.age ?? next.published].compactMap { $0 }.joined(separator: " · ")
-                if !line.isEmpty { Text(line).font(.footnote).foregroundStyle(.secondary) }
+                if !line.isEmpty { Text(line).font(.footnote).foregroundStyle(.muted) }
                 channelRow(next)
-                HStack(spacing: 10) {
-                    downloadButton(next)
-                    watchLaterButton
+                RemoveMusicRow(player: player)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { actions(next) }
+                    VStack(alignment: .leading, spacing: 8) { actions(next) }
                 }
                 description(next)
                 commentsRow(next)
@@ -139,6 +143,11 @@ struct WatchView: View {
         }
     }
 
+    @ViewBuilder private func actions(_ next: WatchNext) -> some View {
+        downloadButton(next)
+        watchLaterButton
+    }
+
     @ViewBuilder private func channelRow(_ next: WatchNext) -> some View {
         if let channel = next.channel {
             Button {
@@ -147,13 +156,13 @@ struct WatchView: View {
                 HStack(spacing: 12) {
                     Thumbnail(url: next.channelAvatar, round: true).frame(width: 40, height: 40)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(channel).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                        Text(channel).font(.subheadline.weight(.semibold)).foregroundStyle(.ink)
                         if let subscribers = next.subscribers {
-                            Text(subscribers).font(.caption).foregroundStyle(.secondary)
+                            Text(subscribers).font(.caption).foregroundStyle(.muted)
                         }
                     }
                     Spacer(minLength: 0)
-                    if next.channelID != nil { Image(systemName: "chevron.forward").font(.footnote).foregroundStyle(.tertiary) }
+                    if next.channelID != nil { Image(systemName: "chevron.forward").font(.footnote).foregroundStyle(.muted) }
                 }
                 .contentShape(Rectangle())
             }
@@ -179,11 +188,12 @@ struct WatchView: View {
                 }
                 Text(descriptionExpanded ? "Show less" : "Show more")
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.muted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
-            .background(Color(white: 0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .foregroundStyle(.ink)
+            .background(Color.soft, in: RoundedRectangle(cornerRadius: Brand.cornerRadius, style: .continuous))
             .contentShape(Rectangle())
             .onTapGesture { withAnimation(.easeInOut(duration: 0.2)) { descriptionExpanded.toggle() } }
             .accessibilityElement(children: .combine)
@@ -196,10 +206,9 @@ struct WatchView: View {
     @ViewBuilder private func downloadButton(_ next: WatchNext) -> some View {
         Button { choosingQuality = true } label: {
             Label(AppSettings.shared.removeMusic ? String(localized: "Download without music") : String(localized: "Download"),
-                  systemImage: "arrow.down.circle")
-                .font(.subheadline.weight(.semibold))
+                  systemImage: "arrow.down")
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.pill)
         .confirmationDialog("Quality", isPresented: $choosingQuality, titleVisibility: .visible) {
             ForEach(player.videoID == model.videoID ? player.qualities : []) { option in
                 Button(option.label) { startDownload(next, option: option) }
@@ -217,10 +226,9 @@ struct WatchView: View {
             let saved = watchLater.isSaved(model.videoID)
             Button { Task { await watchLater.toggle(model.videoID) } } label: {
                 Label(saved ? String(localized: "Saved") : String(localized: "Watch later"),
-                      systemImage: saved ? "checkmark.circle.fill" : "clock.badge.plus")
-                    .font(.subheadline.weight(.semibold))
+                      systemImage: saved ? "checkmark" : "clock")
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.pillOutlined)
             .disabled(watchLater.pending.contains(model.videoID))
             .accessibilityHint(saved ? Text("Removes it from Watch later") : Text("Saves it to Watch later"))
             .sensoryFeedback(.success, trigger: watchLater.changes)
@@ -243,10 +251,11 @@ struct WatchView: View {
                           systemImage: "text.bubble")
                         .font(.subheadline.weight(.semibold))
                     Spacer()
-                    Image(systemName: "chevron.up").font(.footnote).foregroundStyle(.tertiary)
+                    Image(systemName: "chevron.up").font(.footnote).foregroundStyle(.muted)
                 }
                 .padding(12)
-                .background(Color(white: 0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .foregroundStyle(.ink)
+                .background(Color.soft, in: RoundedRectangle(cornerRadius: Brand.cornerRadius, style: .continuous))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -261,17 +270,18 @@ struct WatchView: View {
                 }
                 .buttonStyle(.plain)
                 .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 12, trailing: 16))
                 .onAppear {
                     if item.id == model.related.items.last?.id { Task { await model.loadMore() } }
                 }
             }
             if model.loadingMore {
-                ProgressView().frame(maxWidth: .infinity).listRowSeparator(.hidden)
+                ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear).listRowSeparator(.hidden)
             }
         } header: {
             if !model.related.items.isEmpty {
-                Text("Up next").font(.headline).foregroundStyle(.primary)
+                Text("Up next").font(.headline).foregroundStyle(.ink)
             }
         }
     }

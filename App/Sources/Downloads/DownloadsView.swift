@@ -15,17 +15,21 @@ struct DownloadsView: View {
                     DownloadRow(item: item)
                 }
                 .buttonStyle(.plain)
+                .listRowBackground(Color.clear)
+                .listRowSeparatorTint(.line)
+                .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                 .swipeActions {
                     Button(role: .destructive) { store.delete(item.id) } label: { Label("Delete", systemImage: "trash") }
                     if item.isActive {
                         Button { store.cancel(item.id) } label: { Label("Cancel", systemImage: "xmark") }
                     } else if case .failed = item.state {
-                        Button { store.retry(item.id) } label: { Label("Retry", systemImage: "arrow.clockwise") }.tint(.accentColor)
+                        Button { store.retry(item.id) } label: { Label("Retry", systemImage: "arrow.clockwise") }.tint(.switchOn)
                     }
                 }
             }
         }
         .listStyle(.plain)
+        .paperPage()
         .overlay {
             if store.items.isEmpty {
                 ContentUnavailableView {
@@ -50,8 +54,8 @@ struct DownloadRow: View {
                 .frame(width: 112)
                 .overlay { Thumbnail(url: item.thumbnail) }
             VStack(alignment: .leading, spacing: 4) {
-                Text(item.title).font(.subheadline.weight(.semibold)).lineLimit(2)
-                Text([item.author, item.qualityLabel].joined(separator: " · ")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(item.title).font(.subheadline.weight(.semibold)).foregroundStyle(.ink).lineLimit(2)
+                Text([item.author, item.qualityLabel].joined(separator: " · ")).font(.caption).foregroundStyle(.muted).lineLimit(1)
                 status
             }
             Spacer(minLength: 0)
@@ -64,7 +68,7 @@ struct DownloadRow: View {
     @ViewBuilder private var status: some View {
         switch item.state {
         case .queued:
-            Text("Waiting to download").font(.caption).foregroundStyle(.secondary)
+            Text("Waiting to download").font(.caption).foregroundStyle(.muted)
         case .downloading(let fraction):
             ProgressView(value: fraction) { Text("Downloading").font(.caption) }
         case .removingMusic(let fraction):
@@ -73,10 +77,10 @@ struct DownloadRow: View {
             ProgressView { Text("Saving").font(.caption) }
         case .done:
             Label(item.voicesOnly ? String(localized: "Downloaded without music") : String(localized: "Downloaded"),
-                  systemImage: "checkmark.circle.fill")
-                .font(.caption).foregroundStyle(.green)
+                  systemImage: "checkmark")
+                .font(.caption.weight(.medium)).foregroundStyle(.ink)
         case .failed(let message):
-            Label(message, systemImage: "exclamationmark.circle").font(.caption).foregroundStyle(.red)
+            Label(message, systemImage: "exclamationmark.circle").font(.caption).foregroundStyle(.alert)
         }
     }
 }

@@ -4,11 +4,13 @@ import SwiftUI
 
 /// The player at the top of the watch page: the picture at 16:9, "Preparing
 /// voices…" over the frozen frame while holding, and controls a tap shows: ±10 s and play/pause in
-/// the middle, the seek bar, full screen, and a menu with Remove music, quality, speed and PiP.
-/// Playback controls and the seek bar keep left-to-right in Arabic (time runs that way).
+/// the middle, the seek bar, full screen, the music-note button, and a menu with Remove music, quality, speed and PiP.
+/// It is always dark, whatever the page is. Playback controls and the seek bar keep left-to-right in Arabic (time runs that way).
 struct PlayerSurface: View {
     let player: PlayerModel
     let thumbnail: URL?
+    /// Off for a download saved without music: there is nothing to switch.
+    var musicButton = true
     @State private var controls = true
     @State private var hideTask: Task<Void, Never>?
     @State private var scrub: Double?
@@ -24,6 +26,7 @@ struct PlayerSurface: View {
             overlay
             if controls { controlsLayer.transition(.opacity) }
         }
+        .environment(\.colorScheme, .dark)
         .aspectRatio(16 / 9, contentMode: .fit)
         .contentShape(Rectangle())
         .onTapGesture { setControls(!controls) }
@@ -39,35 +42,36 @@ struct PlayerSurface: View {
             VStack(spacing: 10) {
                 Image(systemName: "exclamationmark.triangle").font(.title2)
                 Text("This video couldn't be played.").font(.subheadline.weight(.semibold))
-                Text(error).font(.caption2).foregroundStyle(.white.opacity(0.7)).multilineTextAlignment(.center).lineLimit(2)
+                Text(error).font(.caption2).foregroundStyle(.muted).multilineTextAlignment(.center).lineLimit(2)
                 if let videoID = player.videoID {
-                    Button("Try again") { Task { await player.play(videoID, resume: true) } }.buttonStyle(.borderedProminent)
+                    Button("Try again") { Task { await player.play(videoID, resume: true) } }.buttonStyle(.pill)
                 }
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(.ink)
             .padding()
         } else if player.resolving || player.snapshot?.status == .loading || player.isHolding {
             VStack(spacing: 8) {
-                ProgressView().tint(.white)
-                if player.isHolding { Text(player.waitingText).font(.footnote).foregroundStyle(.white) }
+                ProgressView().tint(.ink)
+                if player.isHolding { Text(player.waitingText).font(.footnote).foregroundStyle(.ink) }
             }
             .padding(12)
-            .background(.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(Color.paper.opacity(0.85), in: RoundedRectangle(cornerRadius: Brand.cornerRadius, style: .continuous))
         }
     }
 
     private var controlsLayer: some View {
         ZStack {
             Color.black.opacity(0.35).allowsHitTesting(false)
-            HStack(spacing: 44) {
+            HStack(spacing: 32) {
                 button("gobackward.10", label: String(localized: "Back 10 seconds")) { await player.skip(-10) }
-                button(centerIcon, label: centerLabel, size: .largeTitle) { await player.togglePlay() }
+                button(centerIcon, label: centerLabel, main: true) { await player.togglePlay() }
                 button("goforward.10", label: String(localized: "Forward 10 seconds")) { await player.skip(10) }
             }
             .environment(\.layoutDirection, .leftToRight)
             VStack {
-                HStack {
+                HStack(spacing: 2) {
                     Spacer()
+                    if musicButton { MusicButton(player: player, tapped: scheduleHide) }
                     PlayerMenu(player: player)
                 }
                 Spacer()
@@ -75,15 +79,18 @@ struct PlayerSurface: View {
                     if let snapshot = player.snapshot { SeekBar(snapshot: snapshot, scrub: $scrub, player: player) }
                     Button { player.fullScreen = true } label: {
                         Image(systemName: "arrow.up.left.and.arrow.down.right").font(.body.weight(.semibold))
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .accessibilityLabel("Full screen")
                     .disabled(player.layer == nil)
                 }
                 .environment(\.layoutDirection, .leftToRight)
             }
-            .padding(10)
+            .padding(.horizontal, 8)
+            .padding(.top, 4)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(.ink)
     }
 
     private var centerIcon: String {
@@ -96,12 +103,14 @@ struct PlayerSurface: View {
         return player.snapshot?.wantsToPlay == false ? String(localized: "Play") : String(localized: "Pause")
     }
 
-    private func button(_ systemImage: String, label: String, size: Font = .title, action: @escaping () async -> Void) -> some View {
+    private func button(_ systemImage: String, label: String, main: Bool = false, action: @escaping () async -> Void) -> some View {
         Button {
             Task { await action() }
             scheduleHide()
         } label: {
-            Image(systemName: systemImage).font(size)
+            Image(systemName: systemImage)
+                .font(main ? .title2 : .title3)
+                .playerCircle(main ? 56 : 42)
         }
         .accessibilityLabel(label)
     }
@@ -140,7 +149,7 @@ struct SeekBar: View {
                     }
                 }
             }
-            .tint(.accentColor)
+            .tint(Brand.picturePaper)  // the slider takes the page's tint, not the player's dark one
             .accessibilityLabel("Position")
             .accessibilityValue(Self.clock(snapshot.position))
             Text(Self.clock(duration)).monospacedDigit()
@@ -161,7 +170,7 @@ struct PlayerMenu: View {
 
     var body: some View {
         Menu {
-            Toggle(isOn: Binding(get: { player.removeMusic }, set: { on in Task { await player.setRemoveMusic(on) } })) {
+            Toggle(isOn: player.removeMusicBinding) {
                 Label("Remove music", systemImage: "music.note.slash")
             }
             if !player.qualities.isEmpty {
@@ -189,9 +198,8 @@ struct PlayerMenu: View {
             }
         } label: {
             Image(systemName: "gearshape.fill")
-                .font(.title3)
-                .padding(6)
-                .contentShape(Rectangle())
+                .font(.subheadline)
+                .playerCircle(36)
         }
         .accessibilityLabel("Player settings")
     }
