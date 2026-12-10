@@ -10,13 +10,13 @@ struct Thumbnail: View {
         // The rectangle takes the offered size; the image fills it and is cropped to it (a 4:3
         // `sddefault.jpg` with letterbox bars crops to its 16:9 picture).
         Rectangle()
-            .fill(Color(white: 0.16))
+            .fill(Color.soft)
             .overlay {
                 AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.15))) { phase in
                     if case .success(let image) = phase { image.resizable().scaledToFill() }
                 }
             }
-            .clipShape(round ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: 12, style: .continuous)))
+            .clipShape(round ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: Brand.cornerRadius, style: .continuous)))
             .accessibilityHidden(true)
     }
 }
@@ -37,17 +37,17 @@ struct FeedCard: View {
                 }
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.title)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(.ink)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                 if !subtitle.isEmpty {
                     Text(subtitle)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.muted)
                         .lineLimit(2)
                 }
             }
-            .padding(.horizontal, 4)
         }
         .contentShape(Rectangle())
         .contextMenu { if item.isPlayable, item.kind != .short { WatchLaterMenuItem(videoID: item.id) } }
@@ -57,7 +57,7 @@ struct FeedCard: View {
         .accessibilityAddTraits(.isButton)
     }
 
-    /// The red bar: this app's record of the video, else YouTube's (signed in).
+    /// The watched bar: this app's record of the video, else YouTube's (signed in).
     private var watched: Int? {
         guard item.isPlayable else { return nil }
         return WatchProgress.shared.barPercent(videoID: item.id, youtube: item.percentWatched)
@@ -70,14 +70,14 @@ struct FeedCard: View {
     @ViewBuilder private var badge: some View {
         switch item.kind {
         case .live:
-            BadgeLabel(text: String(localized: "LIVE"), background: .red)
+            BadgeLabel(text: String(localized: "LIVE"), live: true)
         case .upcoming:
-            BadgeLabel(text: String(localized: "Upcoming"), background: .black.opacity(0.75))
+            BadgeLabel(text: String(localized: "Upcoming"))
         case .playlist:
-            BadgeLabel(text: item.duration ?? String(localized: "Playlist"), background: .black.opacity(0.75), systemImage: "list.bullet")
+            BadgeLabel(text: item.duration ?? String(localized: "Playlist"), systemImage: "list.bullet")
         default:
             if let duration = item.duration {
-                BadgeLabel(text: duration, background: .black.opacity(0.75))
+                BadgeLabel(text: duration)
                     .environment(\.layoutDirection, .leftToRight)  // "10:35" reads the same in Arabic
             }
         }
@@ -98,7 +98,7 @@ struct FeedCard: View {
     }
 }
 
-/// How much of a video was watched: YouTube's red bar along the thumbnail's bottom edge, from the
+/// How much of a video was watched: a paper bar on ink along the thumbnail's bottom edge, from the
 /// leading side (it mirrors in Arabic).
 struct WatchedBar: View {
     let percent: Int
@@ -106,12 +106,12 @@ struct WatchedBar: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
-                Rectangle().fill(Color.white.opacity(0.35))
-                Rectangle().fill(Color.red).frame(width: geometry.size.width * CGFloat(min(max(percent, 0), 100)) / 100)
+                Rectangle().fill(Brand.pictureInk.opacity(0.75))
+                Rectangle().fill(Brand.picturePaper).frame(width: geometry.size.width * CGFloat(min(max(percent, 0), 100)) / 100)
             }
         }
-        .frame(height: 3)
-        .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 12, bottomTrailingRadius: 12, style: .continuous))
+        .frame(height: 4)
+        .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: Brand.cornerRadius, bottomTrailingRadius: Brand.cornerRadius, style: .continuous))
         .accessibilityHidden(true)
     }
 }
@@ -138,7 +138,8 @@ struct WatchLaterMenuItem: View {
 
 struct BadgeLabel: View {
     let text: String
-    let background: Color
+    /// Live is the other way round: ink on paper.
+    var live = false
     var systemImage: String?
 
     var body: some View {
@@ -147,10 +148,10 @@ struct BadgeLabel: View {
             Text(text)
         }
         .font(.caption2.weight(.semibold).monospacedDigit())
-        .foregroundStyle(.white)
-        .padding(.horizontal, 5)
-        .padding(.vertical, 2)
-        .background(background, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+        .foregroundStyle(live ? Brand.pictureInk : Brand.picturePaper)
+        .padding(.horizontal, 7)
+        .padding(.vertical, 3)
+        .background(live ? Brand.picturePaper : Brand.pictureInk.opacity(0.85), in: Capsule())
     }
 }
 
@@ -165,12 +166,13 @@ struct ChannelRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.title)
                     .font(.headline)
+                    .foregroundStyle(.ink)
                     .lineLimit(1)
                 let details = ([item.channel].compactMap { $0 } + item.details).joined(separator: " · ")
                 if !details.isEmpty {
                     Text(details)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.muted)
                         .lineLimit(2)
                 }
             }

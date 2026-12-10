@@ -292,6 +292,8 @@ final class PlayerModel: SystemPlaybackTarget {
 
     func setRemoveMusic(_ on: Bool) async {
         removeMusic = on
+        // Off at launch, the voice models may never have been downloaded, and playback waits for them.
+        if on { models.start() }
         if AppSettings.shared.removeMusic != on { AppSettings.shared.removeMusic = on }
         await engine?.setRemoveMusic(on)
     }

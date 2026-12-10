@@ -103,12 +103,14 @@ tools/separation_fixture.sh       # test clip and reference voices -> .fixtures 
 tools/solver_oracle.sh            # current YouTube player and expected answers -> .fixtures (needs node)
 ```
 
-## Strings and icon
+## Strings and branding
 
 - After adding user-facing text, build, then run `tools/update_strings.py`. Add the Arabic in Xcode's
   string catalog, and finish with `tools/update_strings.py --check`.
-- The "M" icon is a placeholder from `tools/render_app_icon.swift`. To replace it, put a 1024×1024
-  PNG at `App/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png`.
+- The branding follows musicless.ieasybooks.com. Use the colours, buttons and wordmark in
+  `App/Sources/Design/Brand.swift`, not system colours, and check light and dark. Use
+  `Brand.tracking` for letter spacing, and never on titles from YouTube: it breaks Arabic.
+- The app icon is the site's, drawn by `tools/render_app_icon.swift`.
 
 ## Layout
 

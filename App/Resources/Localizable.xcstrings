@@ -605,6 +605,16 @@
         }
       }
     },
+    "Keep the voices.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شاهد ما تحب."
+          }
+        }
+      }
+    },
     "LIVE": {
       "localizations": {
         "ar": {
@@ -661,6 +671,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "إزالة الموسيقى"
+          }
+        }
+      }
+    },
+    "Musicless removes most background music from YouTube videos and keeps the voices.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يُزيل «بلا موسيقى» معظم موسيقى الخلفية من فيديوهات YouTube ويُبقي الأصوات البشرية."
           }
         }
       }
@@ -1235,6 +1255,16 @@
         }
       }
     },
+    "Skip the music.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بلا موسيقى."
+          }
+        }
+      }
+    },
     "Speed": {
       "localizations": {
         "ar": {
@@ -1351,6 +1381,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "قادم"
+          }
+        }
+      }
+    },
+    "Use the music-note button in the video to restore the original sound. Press it again to remove the music.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اضغط على أيقونة النوتة الموسيقية في الفيديو لاستعادة الصوت الأصلي. واضغط مرة أخرى لإزالة الموسيقى."
           }
         }
       }
@@ -1481,6 +1521,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "أنت"
+          }
+        }
+      }
+    },
+    "You're always in control.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أنت تختار دائمًا."
           }
         }
       }

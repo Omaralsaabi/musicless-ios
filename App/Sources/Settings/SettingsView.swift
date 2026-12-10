@@ -12,68 +12,76 @@ struct SettingsView: View {
 
     var body: some View {
         List {
-            Section {
-                Toggle(isOn: $settings.removeMusic) {
-                    Label("Remove music", systemImage: "music.note.slash")
+            Group {
+                Section {
+                    Toggle(isOn: $settings.removeMusic) {
+                        Label("Remove music", systemImage: "music.note.slash")
+                    }
+                    .onChange(of: settings.removeMusic) { _, on in
+                        if on { models.start() }
+                        if let player, player.isActive { Task { await player.setRemoveMusic(on) } }
+                    }
+                    VoiceModelsRow()
+                } header: {
+                    Text("Music removal")
+                } footer: {
+                    Text("The voice models run on this iPhone; nothing is sent anywhere. They download once.").foregroundStyle(.muted)
                 }
-                .onChange(of: settings.removeMusic) { _, on in
-                    if on { models.start() }
-                    if let player, player.isActive { Task { await player.setRemoveMusic(on) } }
-                }
-                VoiceModelsRow()
-            } header: {
-                Text("Music removal")
-            } footer: {
-                Text("The voice models run on this iPhone; nothing is sent anywhere. They download once.")
-            }
 
-            Section("Playback") {
-                Picker(selection: $settings.maxQuality) {
-                    ForEach(AppSettings.MaxQuality.allCases) { quality in Text(quality.label).tag(quality) }
-                } label: {
-                    Label("Maximum quality", systemImage: "sparkles.tv")
-                }
-                Toggle(isOn: $settings.prefer60fps) { Label("Prefer 60 fps", systemImage: "speedometer") }
-                Toggle(isOn: $settings.backgroundPlay) { Label("Background play", systemImage: "lock.iphone") }
-                Toggle(isOn: $settings.showUpNext) { Label("Show Up next", systemImage: "list.bullet.below.rectangle") }
-                Toggle(isOn: $settings.showHome) { Label("Show Home", systemImage: "house") }
-            }
-
-            Section {
-                Button {
-                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
-                } label: {
-                    LabeledContent {
-                        Text(Locale.current.localizedString(forLanguageCode: Locale.current.language.languageCode?.identifier ?? "") ?? "")
+                Section("Playback") {
+                    Picker(selection: $settings.maxQuality) {
+                        ForEach(AppSettings.MaxQuality.allCases) { quality in Text(quality.label).tag(quality) }
                     } label: {
-                        Label("Language", systemImage: "globe")
+                        Label("Maximum quality", systemImage: "sparkles.tv")
+                    }
+                    Toggle(isOn: $settings.prefer60fps) { Label("Prefer 60 fps", systemImage: "speedometer") }
+                    Toggle(isOn: $settings.backgroundPlay) { Label("Background play", systemImage: "lock.iphone") }
+                    Toggle(isOn: $settings.showUpNext) { Label("Show Up next", systemImage: "list.bullet.below.rectangle") }
+                    Toggle(isOn: $settings.showHome) { Label("Show Home", systemImage: "house") }
+                }
+
+                Section {
+                    Button {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                    } label: {
+                        LabeledContent {
+                            Text(Locale.current.localizedString(forLanguageCode: Locale.current.language.languageCode?.identifier ?? "") ?? "")
+                        } label: {
+                            Label("Language", systemImage: "globe")
+                        }
+                    }
+                    .foregroundStyle(.ink)
+                } footer: {
+                    Text("The app's language is set in iOS Settings, on the app's page.").foregroundStyle(.muted)
+                }
+
+                Section("About") {
+                    Wordmark().padding(.vertical, 6)
+                    LabeledContent("Version", value: "\(BuildInfo.version) (\(BuildInfo.build))")
+                    ForEach(Licence.all) { licence in
+                        NavigationLink(licence.title) { LicenceView(licence: licence) }
                     }
                 }
-                .foregroundStyle(.primary)
-            } footer: {
-                Text("The app's language is set in iOS Settings, on the app's page.")
-            }
 
-            Section("About") {
-                LabeledContent("Version", value: "\(BuildInfo.version) (\(BuildInfo.build))")
-                ForEach(Licence.all) { licence in
-                    NavigationLink(licence.title) { LicenceView(licence: licence) }
-                }
-            }
-
-            Section("Debug") {
-                NavigationLink(value: RootView.Route.probe) { Label("Device probe", systemImage: "cpu") }
-                NavigationLink(value: RootView.Route.benchmark(autoStart: nil)) { Label("Separation benchmark", systemImage: "speedometer") }
-                NavigationLink(value: RootView.Route.voices(id: nil, at: 0)) { Label("Watch (debug)", systemImage: "play.rectangle") }
-                if let player {
-                    Toggle(isOn: Binding(get: { player.syntheticWall }, set: { player.syntheticWall = $0 })) {
-                        Label("Synthetic wall at 1:00", systemImage: "rectangle.portrait.slash")
+                Section("Debug") {
+                    NavigationLink(value: RootView.Route.probe) { Label("Device probe", systemImage: "cpu") }
+                    NavigationLink(value: RootView.Route.benchmark(autoStart: nil)) { Label("Separation benchmark", systemImage: "speedometer") }
+                    NavigationLink(value: RootView.Route.voices(id: nil, at: 0)) { Label("Watch (debug)", systemImage: "play.rectangle") }
+                    if let player {
+                        Toggle(isOn: Binding(get: { player.syntheticWall }, set: { player.syntheticWall = $0 })) {
+                            Label("Synthetic wall at 1:00", systemImage: "rectangle.portrait.slash")
+                        }
                     }
+                    LogExportRow()
+                    LabeledContent("Commit", value: BuildInfo.commit).font(.footnote)
                 }
-                LogExportRow()
-                LabeledContent("Commit", value: BuildInfo.commit).font(.footnote)
             }
+            .listRowBackground(Color.soft)
+            .listRowSeparatorTint(.line)
         }
+        .foregroundStyle(.ink)
+        .toggleStyle(.brand)
+        .paperPage()
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -89,7 +97,7 @@ struct VoiceModelsRow: View {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Voice models")
-                    Text(detail).font(.footnote).foregroundStyle(.secondary)
+                    Text(detail).font(.footnote).foregroundStyle(.muted)
                 }
             } icon: {
                 Image(systemName: "waveform")
@@ -143,6 +151,7 @@ struct LicenceView: View {
     var body: some View {
         // A text view: the third-party notices are 335 KB, too long for one SwiftUI Text.
         PlainTextView(text: licence.text)
+            .paperPage()
             .navigationTitle(licence.title)
             .navigationBarTitleDisplayMode(.inline)
     }
@@ -158,6 +167,7 @@ struct PlainTextView: UIViewRepresentable {
         view.adjustsFontForContentSizeCategory = true
         view.textContainerInset = UIEdgeInsets(top: 16, left: 12, bottom: 16, right: 12)
         view.backgroundColor = .clear
+        view.textColor = UIColor(resource: .brandInk)
         view.text = text
         return view
     }

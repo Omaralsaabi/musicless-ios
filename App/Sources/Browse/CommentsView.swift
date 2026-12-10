@@ -106,20 +106,25 @@ struct CommentList: View {
         List {
             if let header {
                 CommentRow(comment: header, showsReplies: false)
-                    .listRowBackground(Color(white: 0.12))
+                    .listRowBackground(Color.soft)
             }
             ForEach(model.comments) { comment in
                 CommentRow(comment: comment, showsReplies: header == nil)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparatorTint(.line)
+                    .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                     .onAppear { if comment.id == model.comments.last?.id { Task { await model.loadMore() } } }
             }
             if model.loading {
-                ProgressView().frame(maxWidth: .infinity).listRowSeparator(.hidden)
+                ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear).listRowSeparator(.hidden)
             } else if model.failed {
                 Button("Couldn't load comments. Try again") { Task { await model.retry() } }
                     .font(.footnote)
+                    .listRowBackground(Color.clear)
             }
         }
         .listStyle(.plain)
+        .paperPage()
         .task { await model.load() }
         .overlay {
             if !model.loading, !model.failed, model.comments.isEmpty, header == nil {
@@ -138,17 +143,18 @@ struct CommentRow: View {
             Thumbnail(url: comment.avatar, round: true).frame(width: 32, height: 32)
             VStack(alignment: .leading, spacing: 4) {
                 if let pinned = comment.pinned {
-                    Label(pinned, systemImage: "pin.fill").font(.caption2).foregroundStyle(.secondary)
+                    Label(pinned, systemImage: "pin.fill").font(.caption2).foregroundStyle(.muted)
                 }
                 Text([comment.author, comment.published].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.muted)
                 Text(comment.text)
                     .font(.subheadline)
+                    .foregroundStyle(.ink)
                     .textSelection(.enabled)
                 HStack(spacing: 16) {
                     if let likes = comment.likes, !likes.isEmpty {
-                        Label(likes, systemImage: "hand.thumbsup").font(.caption).foregroundStyle(.secondary)
+                        Label(likes, systemImage: "hand.thumbsup").font(.caption).foregroundStyle(.muted)
                     }
                     if showsReplies, comment.repliesToken != nil, comment.replyCount > 0 {
                         NavigationLink(value: comment.id) {

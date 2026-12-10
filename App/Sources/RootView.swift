@@ -42,19 +42,20 @@ struct RootView: View {
     var body: some View {
         TabView(selection: $tab) {
             if settings.showHome {
-                FeedView(title: "Home", systemImage: "house", model: home, account: AccountModel.shared, path: $homePath) {
+                FeedView(title: "Home", systemImage: "house", model: home, account: AccountModel.shared, path: $homePath,
+                         search: { tab = .search }) {
                     AnyView(destination($0, path: $homePath))
                 }
                 .tabItem { Label("Home", systemImage: "house") }
                 .tag(Tab.home)
             }
             FeedView(title: "Subscriptions", systemImage: "play.square.stack", model: subscriptions, account: AccountModel.shared,
-                     path: $subscriptionsPath) { AnyView(destination($0, path: $subscriptionsPath)) }
+                     path: $subscriptionsPath, search: { tab = .search }) { AnyView(destination($0, path: $subscriptionsPath)) }
                 .tabItem { Label("Subscriptions", systemImage: "play.square.stack") }
                 .tag(Tab.subscriptions)
             // History (signed in), its own tab.
             FeedView(title: "History", systemImage: "clock.arrow.circlepath", model: history, account: AccountModel.shared,
-                     path: $historyPath) { AnyView(destination($0, path: $historyPath)) }
+                     path: $historyPath, search: { tab = .search }) { AnyView(destination($0, path: $historyPath)) }
                 .tabItem { Label("History", systemImage: "clock.arrow.circlepath") }
                 .tag(Tab.history)
             SearchView(model: search, path: $searchPath) { AnyView(destination($0, path: $searchPath)) }
@@ -124,30 +125,36 @@ struct RootView: View {
     private var you: some View {
         NavigationStack(path: $path) {
             List {
-                Section {
-                    AccountRow(account: AccountModel.shared)
-                }
-                if AccountModel.shared.isSignedIn {
+                Group {
                     Section {
-                        NavigationLink(value: Route.browse(.playlist(id: BrowseClient.watchLater, title: String(localized: "Watch later")))) {
-                            Label("Watch later", systemImage: "clock")
+                        AccountRow(account: AccountModel.shared)
+                    }
+                    if AccountModel.shared.isSignedIn {
+                        Section {
+                            NavigationLink(value: Route.browse(.playlist(id: BrowseClient.watchLater, title: String(localized: "Watch later")))) {
+                                Label("Watch later", systemImage: "clock")
+                            }
+                        }
+                    }
+                    Section {
+                        NavigationLink(value: Route.downloads) {
+                            Label("Downloads", systemImage: "arrow.down.circle")
+                        }
+                        Button { openingFile = true } label: {
+                            Label("Open a file", systemImage: "folder")
+                        }
+                    }
+                    Section {
+                        NavigationLink(value: Route.settings) {
+                            Label("Settings", systemImage: "gearshape")
                         }
                     }
                 }
-                Section {
-                    NavigationLink(value: Route.downloads) {
-                        Label("Downloads", systemImage: "arrow.down.circle")
-                    }
-                    Button { openingFile = true } label: {
-                        Label("Open a file", systemImage: "folder")
-                    }
-                }
-                Section {
-                    NavigationLink(value: Route.settings) {
-                        Label("Settings", systemImage: "gearshape")
-                    }
-                }
+                .listRowBackground(Color.soft)
+                .listRowSeparatorTint(.line)
             }
+            .foregroundStyle(.ink)
+            .paperPage()
             .navigationTitle("You")
             .navigationDestination(for: Route.self) { route in
                 switch route {
@@ -307,7 +314,7 @@ struct ModelStatusRow: View {
                     Text("Voice models")
                     Text(models.status.summary)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.muted)
                 }
             } icon: {
                 Image(systemName: "waveform")

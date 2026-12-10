@@ -21,6 +21,7 @@ struct MusiclessApp: App {
     init() {
         // Thumbnails: AsyncImage reads through URLSession.shared, so its cache is this one.
         URLCache.shared = URLCache(memoryCapacity: 32 << 20, diskCapacity: 256 << 20)
+        Brand.applyAppearance()
     }
     @Environment(\.scenePhase) private var scenePhase
 
@@ -28,7 +29,8 @@ struct MusiclessApp: App {
         WindowGroup {
             RootView()
                 .environment(models)
-                .preferredColorScheme(.dark)
+                .foregroundStyle(Color.ink)
+                .tint(Color.ink)
                 // `--rtl` (debug): right-to-left layout before the Arabic strings exist.
                 .modifier(ForcedRightToLeft(on: Self.forcesRightToLeft))
         }

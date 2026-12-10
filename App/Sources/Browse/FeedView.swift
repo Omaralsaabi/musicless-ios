@@ -66,14 +66,22 @@ struct FeedView: View {
     @State var model: FeedModel
     let account: AccountModel
     @Binding var path: [BrowseRoute]
+    /// Opens the Search tab, which works signed out.
+    let search: () -> Void
     let destination: (BrowseRoute) -> AnyView
     @State private var signingIn = false
 
     var body: some View {
         NavigationStack(path: $path) {
             content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .paperPage()
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    // The wordmark heads the opening tabs; the tab bar says which one shows.
+                    if model.feed != .history { ToolbarItem(placement: .principal) { Wordmark() } }
+                }
                 .navigationDestination(for: BrowseRoute.self) { destination($0) }
         }
         .task(id: account.isSignedIn) {
@@ -87,13 +95,15 @@ struct FeedView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if !account.isSignedIn {
+        if !account.isSignedIn, model.feed != .history {
+            WelcomeView(signIn: { signingIn = true }, search: search)
+        } else if !account.isSignedIn {
             ContentUnavailableView {
                 Label(title, systemImage: systemImage)
             } description: {
-                Text(model.feed == .history ? "Sign in to see the videos you've watched." : "Sign in to see videos from the channels you follow.")
+                Text("Sign in to see the videos you've watched.")
             } actions: {
-                Button("Sign in") { signingIn = true }.buttonStyle(.borderedProminent)
+                Button("Sign in") { signingIn = true }.buttonStyle(.pill)
             }
         } else {
             switch model.phase {
@@ -103,7 +113,7 @@ struct FeedView: View {
                 ContentUnavailableView {
                     Label("Couldn't load the feed", systemImage: "wifi.exclamationmark")
                 } actions: {
-                    Button("Try again") { Task { await model.load(force: true) } }
+                    Button("Try again") { Task { await model.load(force: true) } }.buttonStyle(.pill)
                 }
             case .loaded:
                 if model.list.items.isEmpty {

@@ -54,6 +54,7 @@ struct VideoLayerView: UIViewRepresentable {
 struct FullScreenVideo: View {
     let watch: PlayerModel
     let layer: AVSampleBufferDisplayLayer
+    var musicButton = true
     @Environment(\.dismiss) private var dismiss
     @State private var controls = true
 
@@ -64,29 +65,36 @@ struct FullScreenVideo: View {
             if controls {
                 VStack {
                     HStack {
-                        Button { dismiss() } label: { Image(systemName: "xmark").font(.title2) }
+                        Button { dismiss() } label: { Image(systemName: "xmark").font(.subheadline.weight(.semibold)).playerCircle(36) }
                             .accessibilityLabel("Close full screen")
                         Spacer()
                         Text(watch.title).lineLimit(1).font(.headline)
                         Spacer()
+                        if musicButton { MusicButton(player: watch) }
                     }
                     Spacer()
                     HStack(spacing: 40) {
-                        Button { Task { await watch.skip(-10) } } label: { Image(systemName: "gobackward.10") }
+                        Button { Task { await watch.skip(-10) } } label: { Image(systemName: "gobackward.10").playerCircle(52) }
+                            .accessibilityLabel("Back 10 seconds")
                         Button { Task { await watch.togglePlay() } } label: {
                             Image(systemName: watch.snapshot?.wantsToPlay == false ? "play.fill" : "pause.fill")
+                                .font(.title)
+                                .playerCircle(68)
                         }
-                        Button { Task { await watch.skip(10) } } label: { Image(systemName: "goforward.10") }
+                        .accessibilityLabel(watch.snapshot?.wantsToPlay == false ? "Play" : "Pause")
+                        Button { Task { await watch.skip(10) } } label: { Image(systemName: "goforward.10").playerCircle(52) }
+                            .accessibilityLabel("Forward 10 seconds")
                     }
-                    .font(.largeTitle)
+                    .font(.title2)
                     .environment(\.layoutDirection, .leftToRight)
                     Spacer()
                 }
                 .padding()
-                .foregroundStyle(.white)
+                .foregroundStyle(.ink)
                 .background(.black.opacity(0.35))
             }
         }
+        .environment(\.colorScheme, .dark)
         .contentShape(Rectangle())
         .onTapGesture { controls.toggle() }
         .statusBarHidden()
